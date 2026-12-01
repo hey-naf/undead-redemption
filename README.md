@@ -29,8 +29,8 @@ run ends and your survival time becomes your final score.
 
 **Status:** in development. A box is ticked when that feature is actually working.
 
-- [ ] Graphical window
-- [ ] Keyboard-controlled player (the zombie)
+- [x] Graphical window
+- [x] Keyboard-controlled player (the zombie)
 - [ ] Chasing hunters, each with a different weapon (speed + reach)
 - [ ] Collision detection against weapon reach
 - [ ] On-screen survival timer (score)
@@ -62,3 +62,4 @@ python main.py
 | Week | Date | Progress |
 | --- | --- | --- |
 | 1 | 2026-11-22 | Repository created, project README written |
+| 3 | 2026-12-01 | First playable slice: pygame window and keyboard-controlled zombie |
