@@ -31,7 +31,7 @@ run ends and your survival time becomes your final score.
 
 - [x] Graphical window
 - [x] Keyboard-controlled player (the zombie)
-- [ ] Chasing hunters, each with a different weapon (speed + reach)
+- [x] Chasing hunters, each with a different weapon (speed + reach)
 - [ ] Collision detection against weapon reach
 - [ ] On-screen survival timer (score)
 - [ ] Game-over screen with final score
@@ -63,3 +63,4 @@ python main.py
 | --- | --- | --- |
 | 1 | 2026-11-22 | Repository created, project README written |
 | 3 | 2026-12-01 | First playable slice: pygame window and keyboard-controlled zombie |
+| 3 | 2026-12-07 | Hunters added with knife, shovel and pitchfork speed/reach |
