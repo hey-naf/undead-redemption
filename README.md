@@ -33,7 +33,7 @@ run ends and your survival time becomes your final score.
 - [x] Keyboard-controlled player (the zombie)
 - [x] Chasing hunters, each with a different weapon (speed + reach)
 - [ ] Collision detection against weapon reach
-- [ ] On-screen survival timer (score)
+- [x] On-screen survival timer (score)
 - [ ] Game-over screen with final score
 - [ ] Restart and quit
 
@@ -43,6 +43,17 @@ Planned extras, only after the list above is complete:
 - [ ] Sprint with limited stamina
 - [ ] High-score file
 - [ ] Pause
+
+## Interface
+
+The game runs at 400x300 and is scaled to 800x600 with nearest-neighbour scaling
+for a crisp pixel-art look (`art.py` draws the street, sprites and effects).
+
+- **Menu:** start, settings and quit, selectable with W/S or the mouse.
+- **Settings:** easy / normal / hard difficulty (changes hunter speed).
+- **HUD:** survival timer and score at the top, player portrait and controls at
+  the bottom, and a warning when a hunter is close enough to strike.
+- **Street:** night-time buildings, road, streetlights, a parked car and crates.
 
 ## Screenshots
 
@@ -64,3 +75,4 @@ python main.py
 | 1 | 2026-11-22 | Repository created, project README written |
 | 3 | 2026-12-01 | First playable slice: pygame window and keyboard-controlled zombie |
 | 3 | 2026-12-07 | Hunters added with knife, shovel and pitchfork speed/reach |
+| 3 | 2026-12-07 | Pixel-art street, menu, settings and HUD added |

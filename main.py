@@ -1,21 +1,38 @@
 """Undead Redemption - a 2D top-down survival game.
 
-Current slice: the zombie can move, and hunters with different weapons chase it.
-Collision, scoring and game over come in later commits.
+You are the zombie. Hunters with different weapons chase you through a
+night-time street. Survive as long as you can.
 """
 
 from dataclasses import dataclass
 
 import pygame
 
-WIDTH, HEIGHT = 800, 600
-FPS = 60
-PLAYER_SPEED = 220  # pixels per second
-PLAYER_RADIUS = 14
+from art import (
+    ACTORS,
+    OUTLINE,
+    VIEW_H,
+    VIEW_W,
+    draw_actor,
+    draw_reach,
+    draw_world,
+)
 
-BACKGROUND = (37, 51, 40)
-PLAYER_COLOR = (150, 214, 128)
-WEAPON_COLOR = (232, 232, 210)
+WIDTH, HEIGHT = VIEW_W, VIEW_H
+SCALE = 2
+FPS = 60
+PLAYER_SPEED = 110  # pixels per second at 400x300
+PLAYER_RADIUS = 7
+
+DIFFICULTIES = ("EASY", "NORMAL", "HARD")
+SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
+
+HUD_BG = (16, 18, 20)
+HUD_LINE = (72, 76, 70)
+TEXT = (214, 220, 210)
+DIM = (146, 152, 144)
+GOLD = (244, 204, 96)
+RED = (222, 80, 74)
 
 
 @dataclass
@@ -27,17 +44,29 @@ class Hunter:
     color: tuple[int, int, int]
 
 
-def create_hunters():
+def create_hunters(difficulty="NORMAL"):
     """Return the starting mob: a quick knife, a shovel and a long pitchfork."""
+    scale = SPEED_SCALE[difficulty]
+    specs = (
+        ("knife", 72, 13),
+        ("shovel", 55, 19),
+        ("pitchfork", 40, 29),
+    )
+    positions = ((54, 56), (344, 64), (198, 264))
     return [
-        Hunter(pygame.Vector2(100, 100), 145, 26, "knife", (226, 122, 94)),
-        Hunter(pygame.Vector2(700, 120), 110, 38, "shovel", (224, 194, 108)),
-        Hunter(pygame.Vector2(400, 500), 80, 58, "pitchfork", (202, 116, 182)),
+        Hunter(
+            pygame.Vector2(*position),
+            speed * scale,
+            reach,
+            weapon,
+            ACTORS[weapon]["cloth"],
+        )
+        for position, (weapon, speed, reach) in zip(positions, specs)
     ]
 
 
 def move_player(pos, pressed, dt):
-    """Move the zombie from held keys, keeping it inside the window."""
+    """Move the zombie from held keys, keeping it inside the street."""
     dx = int(pressed[pygame.K_RIGHT] or pressed[pygame.K_d]) - int(
         pressed[pygame.K_LEFT] or pressed[pygame.K_a]
     )
@@ -63,49 +92,230 @@ def move_hunters(hunters, player_pos, dt):
             hunter.pos += direction.normalize() * step
 
 
-def draw_hunters(screen, hunters, player_pos):
-    """Draw each hunter, its weapon, and a faint circle showing its reach."""
-    for hunter in hunters:
-        position = (round(hunter.pos.x), round(hunter.pos.y))
-        dark = tuple(channel // 2 for channel in hunter.color)
-        pygame.draw.circle(screen, dark, position, hunter.reach, 1)
-        pygame.draw.circle(screen, hunter.color, position, 11)
+def font(size):
+    return pygame.font.Font(None, size)
 
-        direction = player_pos - hunter.pos
-        if direction.length_squared() > 0:
-            tip = hunter.pos + direction.normalize() * min(hunter.reach, 34)
-            pygame.draw.line(
-                screen, WEAPON_COLOR, position, (round(tip.x), round(tip.y)), 3
-            )
+
+def format_time(seconds):
+    whole = int(seconds)
+    return f"{whole // 60:02d}:{whole % 60:02d}"
+
+
+def draw_hud(surface, elapsed, danger, difficulty, ticks):
+    """Top score strip plus player portrait and controls at the bottom."""
+    pygame.draw.rect(surface, HUD_BG, (0, 0, WIDTH, 25))
+    pygame.draw.rect(surface, HUD_LINE, (0, 25, WIDTH, 1))
+
+    left = font(13).render(f"SURV {format_time(elapsed)}", True, TEXT)
+    middle = font(11).render(difficulty, True, DIM)
+    right = font(13).render(f"SCORE {int(elapsed * 10):04d}", True, GOLD)
+    surface.blit(left, (8, 6))
+    surface.blit(middle, (WIDTH // 2 - middle.get_width() // 2, 8))
+    surface.blit(right, (WIDTH - right.get_width() - 8, 6))
+
+    bottom = HEIGHT - 30
+    pygame.draw.rect(surface, HUD_BG, (0, bottom, WIDTH, 30))
+    pygame.draw.rect(surface, HUD_LINE, (0, bottom, WIDTH, 1))
+
+    # Small pixel portrait of the player.
+    pygame.draw.rect(surface, OUTLINE, (8, bottom + 7, 15, 17))
+    pygame.draw.rect(surface, (126, 178, 106), (10, bottom + 9, 11, 8))
+    pygame.draw.rect(surface, (48, 58, 42), (10, bottom + 9, 11, 2))
+    pygame.draw.rect(surface, OUTLINE, (12, bottom + 13, 2, 1))
+    pygame.draw.rect(surface, OUTLINE, (17, bottom + 13, 2, 1))
+    pygame.draw.rect(surface, (150, 52, 56), (14, bottom + 16, 3, 1))
+    pygame.draw.rect(surface, (66, 84, 72), (10, bottom + 18, 11, 4))
+
+    surface.blit(font(12).render("ZOMBIE", True, GOLD), (29, bottom + 5))
+    surface.blit(font(10).render("STATUS: ALIVE", True, DIM), (29, bottom + 18))
+    hint = font(10).render("WASD MOVE   ESC MENU", True, DIM)
+    surface.blit(hint, (WIDTH - hint.get_width() - 8, bottom + 10))
+
+    if danger and ticks % 40 < 25:
+        warning = font(14).render("! HUNTER IN RANGE !", True, RED)
+        surface.blit(warning, (WIDTH // 2 - warning.get_width() // 2, 34))
+
+
+def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
+    draw_world(surface, ticks)
+
+    for hunter in hunters:
+        draw_reach(surface, hunter.pos.x, hunter.pos.y, hunter.reach, hunter.color)
+    for hunter in hunters:
+        toward_player = 1 if pos.x >= hunter.pos.x else -1
+        draw_actor(
+            surface, hunter.pos.x, hunter.pos.y, hunter.weapon, toward_player, ticks
+        )
+    draw_actor(surface, pos.x, pos.y, "zombie", facing, ticks)
+
+    danger = any(
+        hunter.pos.distance_to(pos) <= hunter.reach + 18 for hunter in hunters
+    )
+    draw_hud(surface, elapsed, danger, difficulty, ticks)
+
+
+def draw_menu(surface, selected, ticks):
+    """Title screen. Returns clickable (option index, rect) pairs."""
+    draw_world(surface, ticks)
+    shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 165))
+    surface.blit(shade, (0, 0))
+
+    title = font(28).render("UNDEAD REDEMPTION", True, GOLD)
+    surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 54))
+    subtitle = font(11).render("THE MOB IS COMING. KEEP RUNNING.", True, DIM)
+    surface.blit(subtitle, (WIDTH // 2 - subtitle.get_width() // 2, 88))
+
+    labels = ("START GAME", "SETTINGS", "QUIT")
+    rects = []
+    for index, label in enumerate(labels):
+        y = 130 + index * 30
+        color = GOLD if index == selected else TEXT
+        prefix = "> " if index == selected else "  "
+        text = font(16).render(prefix + label, True, color)
+        rect = surface.blit(text, (WIDTH // 2 - 70, y))
+        rects.append((index, rect.inflate(24, 8)))
+
+    footer = font(10).render("W/S SELECT     ENTER CONFIRM", True, DIM)
+    surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, HEIGHT - 42))
+    return rects
+
+
+def draw_settings(surface, difficulty, ticks):
+    """Settings screen. Returns clickable (action, rect) pairs."""
+    draw_world(surface, ticks)
+    shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 180))
+    surface.blit(shade, (0, 0))
+
+    title = font(24).render("SETTINGS", True, GOLD)
+    surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 46))
+
+    surface.blit(font(13).render("DIFFICULTY", True, TEXT), (66, 112))
+    value = font(16).render(f"< {difficulty} >", True, GOLD)
+    value_rect = surface.blit(value, (200, 108))
+
+    hint = font(10).render("A / D TO CHANGE", True, DIM)
+    surface.blit(hint, (WIDTH // 2 - hint.get_width() // 2, 142))
+
+    surface.blit(font(12).render("CONTROLS", True, TEXT), (66, 178))
+    for row, line in enumerate(("WASD / ARROWS   MOVE", "ESC              MENU")):
+        surface.blit(font(11).render(line, True, DIM), (80, 200 + row * 18))
+
+    back = font(14).render("BACK", True, TEXT)
+    back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 252))
+    return [
+        ("difficulty", value_rect.inflate(16, 8)),
+        ("back", back_rect.inflate(30, 10)),
+    ]
 
 
 def main():
     pygame.init()
-    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    screen = pygame.display.set_mode((WIDTH * SCALE, HEIGHT * SCALE))
     pygame.display.set_caption("Undead Redemption")
     clock = pygame.time.Clock()
+    view = pygame.Surface((WIDTH, HEIGHT))
 
+    state = "MENU"
+    menu_index = 0
+    difficulty = "NORMAL"
     pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
-    hunters = create_hunters()
+    hunters = create_hunters(difficulty)
+    elapsed = 0.0
+    ticks = 0
+    facing = 1
+    menu_rects = []
+    settings_rects = []
     running = True
+
+    def start_game():
+        nonlocal pos, hunters, elapsed, facing, state
+        pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
+        hunters = create_hunters(difficulty)
+        elapsed = 0.0
+        facing = 1
+        state = "PLAYING"
 
     while running:
         dt = clock.tick(FPS) / 1000.0
+        ticks += 1
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                running = False
 
-        move_player(pos, pygame.key.get_pressed(), dt)
-        move_hunters(hunters, pos, dt)
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                x, y = event.pos[0] // SCALE, event.pos[1] // SCALE
+                if state == "MENU":
+                    for index, rect in menu_rects:
+                        if rect.collidepoint(x, y):
+                            menu_index = index
+                            if index == 0:
+                                start_game()
+                            elif index == 1:
+                                state = "SETTINGS"
+                            else:
+                                running = False
+                            break
+                elif state == "SETTINGS":
+                    for action, rect in settings_rects:
+                        if rect.collidepoint(x, y):
+                            if action == "difficulty":
+                                index = DIFFICULTIES.index(difficulty)
+                                difficulty = DIFFICULTIES[(index + 1) % 3]
+                            else:
+                                state = "MENU"
+                            break
 
-        screen.fill(BACKGROUND)
-        draw_hunters(screen, hunters, pos)
-        pygame.draw.circle(
-            screen, PLAYER_COLOR, (round(pos.x), round(pos.y)), PLAYER_RADIUS
-        )
+            elif event.type == pygame.KEYDOWN:
+                if state == "MENU":
+                    if event.key in (pygame.K_w, pygame.K_UP):
+                        menu_index = (menu_index - 1) % 3
+                    elif event.key in (pygame.K_s, pygame.K_DOWN):
+                        menu_index = (menu_index + 1) % 3
+                    elif event.key == pygame.K_ESCAPE:
+                        running = False
+                    elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                        if menu_index == 0:
+                            start_game()
+                        elif menu_index == 1:
+                            state = "SETTINGS"
+                        else:
+                            running = False
+                elif state == "SETTINGS":
+                    if event.key in (
+                        pygame.K_a,
+                        pygame.K_LEFT,
+                        pygame.K_d,
+                        pygame.K_RIGHT,
+                    ):
+                        delta = -1 if event.key in (pygame.K_a, pygame.K_LEFT) else 1
+                        index = DIFFICULTIES.index(difficulty)
+                        difficulty = DIFFICULTIES[(index + delta) % 3]
+                    elif event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE):
+                        state = "MENU"
+                elif state == "PLAYING" and event.key == pygame.K_ESCAPE:
+                    state = "MENU"
+
+        if state == "PLAYING":
+            pressed = pygame.key.get_pressed()
+            if pressed[pygame.K_RIGHT] or pressed[pygame.K_d]:
+                facing = 1
+            elif pressed[pygame.K_LEFT] or pressed[pygame.K_a]:
+                facing = -1
+            move_player(pos, pressed, dt)
+            move_hunters(hunters, pos, dt)
+            elapsed += dt
+
+        if state == "MENU":
+            menu_rects = draw_menu(view, menu_index, ticks)
+        elif state == "SETTINGS":
+            settings_rects = draw_settings(view, difficulty, ticks)
+        else:
+            draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing)
+
+        pygame.transform.scale(view, screen.get_size(), screen)
         pygame.display.flip()
 
     pygame.quit()
