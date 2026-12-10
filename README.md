@@ -20,7 +20,7 @@ short, a pitchfork is slow but dangerous from far away.
 | --- | --- |
 | `W` `A` `S` `D` / Arrow keys | Move the zombie |
 | `R` | Restart after game over |
-| `Esc` | Quit |
+| `Esc` | Quit from menu, or return to menu during play |
 
 Stay out of reach of the weapons. When a hunter gets close enough to hit you, the
 run ends and your survival time becomes your final score.
@@ -35,7 +35,7 @@ run ends and your survival time becomes your final score.
 - [x] Collision detection against weapon reach
 - [x] On-screen survival timer (score)
 - [x] Game-over screen with final score
-- [ ] Restart and quit
+- [x] Restart and quit
 
 Planned extras, only after the list above is complete:
 
@@ -77,3 +77,4 @@ python main.py
 | 3 | 2026-12-07 | Hunters added with knife, shovel and pitchfork speed/reach |
 | 3 | 2026-12-07 | Pixel-art street, menu, settings and HUD added |
 | 3 | 2026-12-10 | Weapon collision and game-over screen (8 Dec work caught up) |
+| 3 | 2026-12-10 | R restart and Esc menu/quit controls (9 Dec work caught up) |

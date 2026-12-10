@@ -175,7 +175,7 @@ def draw_game_over(surface, score, survived, cause, ticks):
     time_text = font(12).render(f"SURVIVED {format_time(survived)}", True, TEXT)
     surface.blit(time_text, (WIDTH // 2 - time_text.get_width() // 2, 168))
 
-    footer = font(10).render("ESC MENU", True, DIM)
+    footer = font(11).render("R RESTART     ESC MENU", True, DIM)
     surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, 196))
     return []
 
@@ -225,8 +225,9 @@ def draw_settings(surface, difficulty, ticks):
     surface.blit(hint, (WIDTH // 2 - hint.get_width() // 2, 142))
 
     surface.blit(font(12).render("CONTROLS", True, TEXT), (66, 178))
-    for row, line in enumerate(("WASD / ARROWS   MOVE", "ESC              MENU")):
-        surface.blit(font(11).render(line, True, DIM), (80, 200 + row * 18))
+    controls = ("WASD / ARROWS   MOVE", "R               RESTART", "ESC              MENU")
+    for row, line in enumerate(controls):
+        surface.blit(font(11).render(line, True, DIM), (80, 196 + row * 16))
 
     back = font(14).render("BACK", True, TEXT)
     back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 252))
@@ -326,8 +327,11 @@ def main():
                         state = "MENU"
                 elif state == "PLAYING" and event.key == pygame.K_ESCAPE:
                     state = "MENU"
-                elif state == "GAME_OVER" and event.key == pygame.K_ESCAPE:
-                    state = "MENU"
+                elif state == "GAME_OVER":
+                    if event.key == pygame.K_r:
+                        start_game()
+                    elif event.key == pygame.K_ESCAPE:
+                        state = "MENU"
 
         if state == "PLAYING":
             pressed = pygame.key.get_pressed()

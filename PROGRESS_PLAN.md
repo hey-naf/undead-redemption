@@ -20,7 +20,7 @@ The history should read like steady human development, not one giant final dump.
 | --- | --- | --- | --- |
 | Mon 7 Dec | Baseline already pushed: movement, hunters, pixel-art interface. Add this plan. | `Add two-week delivery plan` | Window, player, hunters, timer/score display |
 | Tue 8 Dec | Weapon collision: end the run when a hunter is inside reach; add GAME OVER state with final score. **Landed 10 Dec.** | `Add weapon collision and game over screen` | Collision, game-over screen |
-| Wed 9 Dec | R restarts from game over; Esc quits from any screen. | `Add restart and quit controls` | Restart and quit |
+| Wed 9 Dec | R restarts from game over; Esc returns to menu from play/game over and quits from the menu. **Landed 10 Dec.** | `Add restart and quit controls` | Restart and quit |
 | Thu 10 Dec | Difficulty ramp: spawn an extra hunter every few seconds, capped, with a HUD count. | `Add difficulty ramp with timed hunter spawns` | Difficulty ramp |
 | Fri 11 Dec | Sprint: hold Shift to run faster, stamina drains and recovers, HUD meter added. | `Add sprint with stamina meter` | Sprint with limited stamina |
 | Sat 12 Dec | Pause: P toggles a pause overlay with resume and quit. | `Add pause screen` | Pause |
