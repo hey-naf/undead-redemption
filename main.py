@@ -154,6 +154,32 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
     draw_hud(surface, elapsed, danger, difficulty, ticks)
 
 
+def draw_game_over(surface, score, survived, cause, ticks):
+    """End-of-run screen with the final score and what caught the zombie."""
+    draw_world(surface, ticks)
+    shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 200))
+    surface.blit(shade, (0, 0))
+
+    panel = pygame.Rect(52, 62, 296, 164)
+    pygame.draw.rect(surface, HUD_BG, panel)
+    pygame.draw.rect(surface, RED, panel, 2)
+
+    title = font(28).render("GAME OVER", True, RED)
+    surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 78))
+    note = font(11).render(f"CAUGHT BY A {cause.upper()}", True, DIM)
+    surface.blit(note, (WIDTH // 2 - note.get_width() // 2, 112))
+
+    score_text = font(18).render(f"FINAL SCORE {score:04d}", True, GOLD)
+    surface.blit(score_text, (WIDTH // 2 - score_text.get_width() // 2, 138))
+    time_text = font(12).render(f"SURVIVED {format_time(survived)}", True, TEXT)
+    surface.blit(time_text, (WIDTH // 2 - time_text.get_width() // 2, 168))
+
+    footer = font(10).render("ESC MENU", True, DIM)
+    surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, 196))
+    return []
+
+
 def draw_menu(surface, selected, ticks):
     """Title screen. Returns clickable (option index, rect) pairs."""
     draw_world(surface, ticks)
@@ -223,6 +249,9 @@ def main():
     pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
     hunters = create_hunters(difficulty)
     elapsed = 0.0
+    final_score = 0
+    final_time = 0.0
+    cause = ""
     ticks = 0
     facing = 1
     menu_rects = []
@@ -297,6 +326,8 @@ def main():
                         state = "MENU"
                 elif state == "PLAYING" and event.key == pygame.K_ESCAPE:
                     state = "MENU"
+                elif state == "GAME_OVER" and event.key == pygame.K_ESCAPE:
+                    state = "MENU"
 
         if state == "PLAYING":
             pressed = pygame.key.get_pressed()
@@ -308,12 +339,28 @@ def main():
             move_hunters(hunters, pos, dt)
             elapsed += dt
 
+            hit = next(
+                (
+                    hunter
+                    for hunter in hunters
+                    if hunter.pos.distance_to(pos) <= hunter.reach + PLAYER_RADIUS
+                ),
+                None,
+            )
+            if hit is not None:
+                final_score = int(elapsed * 10)
+                final_time = elapsed
+                cause = hit.weapon
+                state = "GAME_OVER"
+
         if state == "MENU":
             menu_rects = draw_menu(view, menu_index, ticks)
         elif state == "SETTINGS":
             settings_rects = draw_settings(view, difficulty, ticks)
-        else:
+        elif state == "PLAYING":
             draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing)
+        else:
+            draw_game_over(view, final_score, final_time, cause, ticks)
 
         pygame.transform.scale(view, screen.get_size(), screen)
         pygame.display.flip()
