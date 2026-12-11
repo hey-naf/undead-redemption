@@ -24,6 +24,12 @@ FPS = 60
 PLAYER_SPEED = 110  # pixels per second at 400x300
 PLAYER_RADIUS = 7
 
+# Keep actors clear of the 25px top HUD and 30px bottom HUD.
+FIELD_LEFT = 14
+FIELD_RIGHT = WIDTH - 14
+FIELD_TOP = 36
+FIELD_BOTTOM = HEIGHT - 40
+
 DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
 
@@ -52,7 +58,7 @@ def create_hunters(difficulty="NORMAL"):
         ("shovel", 55, 19),
         ("pitchfork", 40, 29),
     )
-    positions = ((54, 56), (344, 64), (198, 264))
+    positions = ((54, 56), (344, 64), (198, 252))
     return [
         Hunter(
             pygame.Vector2(*position),
@@ -78,8 +84,8 @@ def move_player(pos, pressed, dt):
         direction = pygame.Vector2(dx, dy).normalize()
         pos += direction * PLAYER_SPEED * dt
 
-    pos.x = max(PLAYER_RADIUS, min(pos.x, WIDTH - PLAYER_RADIUS))
-    pos.y = max(PLAYER_RADIUS, min(pos.y, HEIGHT - PLAYER_RADIUS))
+    pos.x = max(FIELD_LEFT, min(pos.x, FIELD_RIGHT))
+    pos.y = max(FIELD_TOP, min(pos.y, FIELD_BOTTOM))
 
 
 def move_hunters(hunters, player_pos, dt):
@@ -90,6 +96,8 @@ def move_hunters(hunters, player_pos, dt):
         if distance > hunter.reach:
             step = min(hunter.speed * dt, distance - hunter.reach)
             hunter.pos += direction.normalize() * step
+        hunter.pos.x = max(FIELD_LEFT, min(hunter.pos.x, FIELD_RIGHT))
+        hunter.pos.y = max(FIELD_TOP, min(hunter.pos.y, FIELD_BOTTOM))
 
 
 def font(size):
@@ -140,7 +148,13 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
     draw_world(surface, ticks)
 
     for hunter in hunters:
-        draw_reach(surface, hunter.pos.x, hunter.pos.y, hunter.reach, hunter.color)
+        draw_reach(
+            surface,
+            hunter.pos.x,
+            hunter.pos.y,
+            hunter.reach + PLAYER_RADIUS,
+            hunter.color,
+        )
     for hunter in hunters:
         toward_player = 1 if pos.x >= hunter.pos.x else -1
         draw_actor(
