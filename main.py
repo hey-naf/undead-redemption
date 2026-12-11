@@ -4,6 +4,7 @@ You are the zombie. Hunters with different weapons chase you through a
 night-time street. Survive as long as you can.
 """
 
+import random
 from dataclasses import dataclass
 
 import pygame
@@ -33,6 +34,24 @@ FIELD_BOTTOM = HEIGHT - 40
 DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
 
+MAX_HUNTERS = 6
+SPAWN_INTERVAL = {"EASY": 14.0, "NORMAL": 10.0, "HARD": 7.0}
+WEAPON_SPECS = {
+    "knife": (72, 13),
+    "shovel": (55, 19),
+    "pitchfork": (40, 29),
+}
+SPAWN_POINTS = (
+    (24, 44),
+    (376, 44),
+    (24, 252),
+    (376, 252),
+    (200, 40),
+    (200, 256),
+    (16, 150),
+    (384, 150),
+)
+
 HUD_BG = (16, 18, 20)
 HUD_LINE = (72, 76, 70)
 TEXT = (214, 220, 210)
@@ -50,25 +69,40 @@ class Hunter:
     color: tuple[int, int, int]
 
 
+def make_hunter(weapon, position, difficulty="NORMAL"):
+    """Build one hunter at a position, scaled for the chosen difficulty."""
+    speed, reach = WEAPON_SPECS[weapon]
+    return Hunter(
+        pygame.Vector2(*position),
+        speed * SPEED_SCALE[difficulty],
+        reach,
+        weapon,
+        ACTORS[weapon]["cloth"],
+    )
+
+
 def create_hunters(difficulty="NORMAL"):
     """Return the starting mob: a quick knife, a shovel and a long pitchfork."""
-    scale = SPEED_SCALE[difficulty]
-    specs = (
-        ("knife", 72, 13),
-        ("shovel", 55, 19),
-        ("pitchfork", 40, 29),
+    starters = (
+        ("knife", (54, 56)),
+        ("shovel", (344, 64)),
+        ("pitchfork", (198, 252)),
     )
-    positions = ((54, 56), (344, 64), (198, 252))
-    return [
-        Hunter(
-            pygame.Vector2(*position),
-            speed * scale,
-            reach,
-            weapon,
-            ACTORS[weapon]["cloth"],
-        )
-        for position, (weapon, speed, reach) in zip(positions, specs)
+    return [make_hunter(weapon, position, difficulty) for weapon, position in starters]
+
+
+def spawn_hunter(hunters, player_pos, difficulty="NORMAL"):
+    """Add one hunter at an edge point that is not right on top of the player."""
+    candidates = [
+        point
+        for point in SPAWN_POINTS
+        if pygame.Vector2(point).distance_to(player_pos) > 90
     ]
+    if not candidates:
+        candidates = list(SPAWN_POINTS)
+    position = random.choice(candidates)
+    weapon = random.choice(tuple(WEAPON_SPECS))
+    hunters.append(make_hunter(weapon, position, difficulty))
 
 
 def move_player(pos, pressed, dt):
@@ -109,13 +143,13 @@ def format_time(seconds):
     return f"{whole // 60:02d}:{whole % 60:02d}"
 
 
-def draw_hud(surface, elapsed, danger, difficulty, ticks):
+def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count):
     """Top score strip plus player portrait and controls at the bottom."""
     pygame.draw.rect(surface, HUD_BG, (0, 0, WIDTH, 25))
     pygame.draw.rect(surface, HUD_LINE, (0, 25, WIDTH, 1))
 
     left = font(13).render(f"SURV {format_time(elapsed)}", True, TEXT)
-    middle = font(11).render(difficulty, True, DIM)
+    middle = font(11).render(f"{difficulty}  {hunter_count}/{MAX_HUNTERS}", True, DIM)
     right = font(13).render(f"SCORE {int(elapsed * 10):04d}", True, GOLD)
     surface.blit(left, (8, 6))
     surface.blit(middle, (WIDTH // 2 - middle.get_width() // 2, 8))
@@ -165,7 +199,7 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
     danger = any(
         hunter.pos.distance_to(pos) <= hunter.reach + 18 for hunter in hunters
     )
-    draw_hud(surface, elapsed, danger, difficulty, ticks)
+    draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters))
 
 
 def draw_game_over(surface, score, survived, cause, ticks):
@@ -264,6 +298,7 @@ def main():
     pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
     hunters = create_hunters(difficulty)
     elapsed = 0.0
+    spawn_timer = 0.0
     final_score = 0
     final_time = 0.0
     cause = ""
@@ -274,10 +309,11 @@ def main():
     running = True
 
     def start_game():
-        nonlocal pos, hunters, elapsed, facing, state
+        nonlocal pos, hunters, elapsed, spawn_timer, facing, state
         pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
         hunters = create_hunters(difficulty)
         elapsed = 0.0
+        spawn_timer = 0.0
         facing = 1
         state = "PLAYING"
 
@@ -370,6 +406,15 @@ def main():
                 final_time = elapsed
                 cause = hit.weapon
                 state = "GAME_OVER"
+
+            spawn_timer += dt
+            if (
+                state == "PLAYING"
+                and len(hunters) < MAX_HUNTERS
+                and spawn_timer >= SPAWN_INTERVAL[difficulty]
+            ):
+                spawn_hunter(hunters, pos, difficulty)
+                spawn_timer = 0.0
 
         if state == "MENU":
             menu_rects = draw_menu(view, menu_index, ticks)
