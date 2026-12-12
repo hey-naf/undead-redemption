@@ -19,6 +19,7 @@ short, a pitchfork is slow but dangerous from far away.
 | Key | Action |
 | --- | --- |
 | `W` `A` `S` `D` / Arrow keys | Move the zombie |
+| `Shift` | Sprint while stamina lasts |
 | `R` | Restart after game over |
 | `Esc` | Quit from menu, or return to menu during play |
 
@@ -40,7 +41,7 @@ run ends and your survival time becomes your final score.
 Planned extras, only after the list above is complete:
 
 - [x] Difficulty ramp - new hunters spawn over time
-- [ ] Sprint with limited stamina
+- [x] Sprint with limited stamina
 - [ ] High-score file
 - [ ] Pause
 
@@ -52,8 +53,8 @@ for a crisp pixel-art look (`art.py` draws the street, sprites and effects).
 - **Menu:** start, settings and quit, selectable with W/S or the mouse.
 - **Settings:** easy / normal / hard difficulty (changes hunter speed).
 - **HUD:** survival timer, difficulty, mob count and score at the top, player
-  portrait and controls at the bottom, and a warning when a hunter is close
-  enough to strike.
+  portrait, stamina bar and controls at the bottom, and a warning when a hunter
+  is close enough to strike.
 - **Street:** night-time buildings, road, streetlights, a parked car and crates.
 
 ## Screenshots
@@ -80,3 +81,4 @@ python main.py
 | 3 | 2026-12-10 | Weapon collision and game-over screen (8 Dec work caught up) |
 | 3 | 2026-12-10 | R restart and Esc menu/quit controls (9 Dec work caught up) |
 | 3 | 2026-12-11 | Difficulty ramp: extra hunters spawn over time, HUD shows mob size |
+| 3 | 2026-12-12 | Sprint added with stamina drain, recovery and HUD meter |

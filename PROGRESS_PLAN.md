@@ -23,7 +23,7 @@ The history should read like steady human development, not one giant final dump.
 | Wed 9 Dec | R restarts from game over; Esc returns to menu from play/game over and quits from the menu. **Landed 10 Dec.** | `Add restart and quit controls` | Restart and quit |
 | Thu 10 Dec | Catch-up day: collision/game-over and restart/quit landed; audit completed. | — | (catch-up) |
 | Fri 11 Dec | Difficulty ramp: spawn an extra hunter every few seconds, capped at 6, with a HUD count. **Landed 11 Dec.** | `Add difficulty ramp with timed hunter spawns` | Difficulty ramp |
-| Sat 12 Dec | Sprint: hold Shift to run faster, stamina drains and recovers, HUD meter added. | `Add sprint with stamina meter` | Sprint with limited stamina |
+| Sat 12 Dec | Sprint: hold Shift to run faster, stamina drains and recovers, HUD meter added. **Landed 12 Dec.** | `Add sprint with stamina meter` | Sprint with limited stamina |
 | Sun 13 Dec | Pause: P toggles a pause overlay with resume and quit. | `Add pause screen` | Pause |
 | Mon 14 Dec | High-score file: persist the best score and show it on the menu and HUD. | `Persist high score and show best score` | High-score file |
 | Tue 15 Dec | Game feel: hit flash, brief screen shake and a particle burst when caught. | `Add hit feedback effects` | (polish) |
@@ -41,4 +41,5 @@ if nothing changed.
 - `447da26` all seven core features complete (movement, hunters, collision, timer, game over, restart/quit)
 - `cf8156d` actors kept inside the playfield; danger rings now match the hit distance
 - `11 Dec` difficulty ramp added: extra hunters spawn over time, capped at 6
+- `12 Dec` sprint added: Shift runs faster, stamina drains/recovers, HUD meter
 - Remote `main` synced; working tree clean

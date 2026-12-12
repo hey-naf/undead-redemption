@@ -34,6 +34,12 @@ FIELD_BOTTOM = HEIGHT - 40
 DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
 
+SPRINT_MULTIPLIER = 1.65
+STAMINA_MAX = 100.0
+STAMINA_DRAIN = 30.0  # per second while sprinting
+STAMINA_REGEN = 20.0  # per second while not sprinting
+STAMINA_RECOVER = 30.0  # stamina needed to sprint again after exhaustion
+
 MAX_HUNTERS = 6
 SPAWN_INTERVAL = {"EASY": 14.0, "NORMAL": 10.0, "HARD": 7.0}
 WEAPON_SPECS = {
@@ -105,21 +111,35 @@ def spawn_hunter(hunters, player_pos, difficulty="NORMAL"):
     hunters.append(make_hunter(weapon, position, difficulty))
 
 
-def move_player(pos, pressed, dt):
-    """Move the zombie from held keys, keeping it inside the street."""
+def input_direction(pressed):
+    """Return the held movement direction, cancelling opposite keys."""
     dx = int(pressed[pygame.K_RIGHT] or pressed[pygame.K_d]) - int(
         pressed[pygame.K_LEFT] or pressed[pygame.K_a]
     )
     dy = int(pressed[pygame.K_DOWN] or pressed[pygame.K_s]) - int(
         pressed[pygame.K_UP] or pressed[pygame.K_w]
     )
+    return dx, dy
+
+
+def move_player(pos, pressed, dt, sprint=False):
+    """Move the zombie from held keys, keeping it inside the street."""
+    dx, dy = input_direction(pressed)
 
     if dx or dy:
         direction = pygame.Vector2(dx, dy).normalize()
-        pos += direction * PLAYER_SPEED * dt
+        speed = PLAYER_SPEED * (SPRINT_MULTIPLIER if sprint else 1.0)
+        pos += direction * speed * dt
 
     pos.x = max(FIELD_LEFT, min(pos.x, FIELD_RIGHT))
     pos.y = max(FIELD_TOP, min(pos.y, FIELD_BOTTOM))
+
+
+def update_stamina(stamina, sprinting, dt):
+    """Drain stamina while sprinting, recover it otherwise."""
+    if sprinting:
+        return max(0.0, stamina - STAMINA_DRAIN * dt)
+    return min(STAMINA_MAX, stamina + STAMINA_REGEN * dt)
 
 
 def move_hunters(hunters, player_pos, dt):
@@ -143,7 +163,7 @@ def format_time(seconds):
     return f"{whole // 60:02d}:{whole % 60:02d}"
 
 
-def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count):
+def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina):
     """Top score strip plus player portrait and controls at the bottom."""
     pygame.draw.rect(surface, HUD_BG, (0, 0, WIDTH, 25))
     pygame.draw.rect(surface, HUD_LINE, (0, 25, WIDTH, 1))
@@ -170,6 +190,21 @@ def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count):
 
     surface.blit(font(12).render("ZOMBIE", True, GOLD), (29, bottom + 5))
     surface.blit(font(10).render("STATUS: ALIVE", True, DIM), (29, bottom + 18))
+
+    surface.blit(font(9).render("STAMINA", True, DIM), (96, bottom + 3))
+    bar_x, bar_y, bar_w, bar_h = 96, bottom + 14, 104, 6
+    pygame.draw.rect(surface, OUTLINE, (bar_x - 1, bar_y - 1, bar_w + 2, bar_h + 2))
+    pygame.draw.rect(surface, (34, 38, 34), (bar_x, bar_y, bar_w, bar_h))
+    fill = int(bar_w * stamina / STAMINA_MAX)
+    if stamina > 40:
+        bar_color = (126, 178, 106)
+    elif stamina > 15:
+        bar_color = GOLD
+    else:
+        bar_color = RED
+    if fill > 0:
+        pygame.draw.rect(surface, bar_color, (bar_x, bar_y, fill, bar_h))
+
     hint = font(10).render("WASD MOVE   ESC MENU", True, DIM)
     surface.blit(hint, (WIDTH - hint.get_width() - 8, bottom + 10))
 
@@ -178,7 +213,7 @@ def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count):
         surface.blit(warning, (WIDTH // 2 - warning.get_width() // 2, 34))
 
 
-def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
+def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing, stamina):
     draw_world(surface, ticks)
 
     for hunter in hunters:
@@ -199,7 +234,7 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing):
     danger = any(
         hunter.pos.distance_to(pos) <= hunter.reach + 18 for hunter in hunters
     )
-    draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters))
+    draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters), stamina)
 
 
 def draw_game_over(surface, score, survived, cause, ticks):
@@ -273,12 +308,17 @@ def draw_settings(surface, difficulty, ticks):
     surface.blit(hint, (WIDTH // 2 - hint.get_width() // 2, 142))
 
     surface.blit(font(12).render("CONTROLS", True, TEXT), (66, 178))
-    controls = ("WASD / ARROWS   MOVE", "R               RESTART", "ESC              MENU")
+    controls = (
+        "WASD / ARROWS   MOVE",
+        "SHIFT           SPRINT",
+        "R               RESTART",
+        "ESC              MENU",
+    )
     for row, line in enumerate(controls):
-        surface.blit(font(11).render(line, True, DIM), (80, 196 + row * 16))
+        surface.blit(font(11).render(line, True, DIM), (80, 194 + row * 14))
 
     back = font(14).render("BACK", True, TEXT)
-    back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 252))
+    back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 258))
     return [
         ("difficulty", value_rect.inflate(16, 8)),
         ("back", back_rect.inflate(30, 10)),
@@ -299,6 +339,8 @@ def main():
     hunters = create_hunters(difficulty)
     elapsed = 0.0
     spawn_timer = 0.0
+    stamina = STAMINA_MAX
+    sprint_locked = False
     final_score = 0
     final_time = 0.0
     cause = ""
@@ -309,11 +351,13 @@ def main():
     running = True
 
     def start_game():
-        nonlocal pos, hunters, elapsed, spawn_timer, facing, state
+        nonlocal pos, hunters, elapsed, spawn_timer, stamina, sprint_locked, facing, state
         pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
         hunters = create_hunters(difficulty)
         elapsed = 0.0
         spawn_timer = 0.0
+        stamina = STAMINA_MAX
+        sprint_locked = False
         facing = 1
         state = "PLAYING"
 
@@ -389,9 +433,22 @@ def main():
                 facing = 1
             elif pressed[pygame.K_LEFT] or pressed[pygame.K_a]:
                 facing = -1
-            move_player(pos, pressed, dt)
+
+            dx, dy = input_direction(pressed)
+            moving = bool(dx or dy)
+            wants_sprint = pressed[pygame.K_LSHIFT] or pressed[pygame.K_RSHIFT]
+            if stamina <= 0:
+                sprint_locked = True
+            elif sprint_locked and stamina >= STAMINA_RECOVER:
+                sprint_locked = False
+            sprinting = (
+                wants_sprint and moving and not sprint_locked and stamina > 0
+            )
+
+            move_player(pos, pressed, dt, sprinting)
             move_hunters(hunters, pos, dt)
             elapsed += dt
+            stamina = update_stamina(stamina, sprinting, dt)
 
             hit = next(
                 (
@@ -421,7 +478,7 @@ def main():
         elif state == "SETTINGS":
             settings_rects = draw_settings(view, difficulty, ticks)
         elif state == "PLAYING":
-            draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing)
+            draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing, stamina)
         else:
             draw_game_over(view, final_score, final_time, cause, ticks)
 
