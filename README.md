@@ -28,22 +28,28 @@ run ends and your survival time becomes your final score.
 
 ## Features
 
-**Status:** in development. A box is ticked when that feature is actually working.
+All features below are implemented in the current version.
 
-- [x] Graphical window
-- [x] Keyboard-controlled player (the zombie)
-- [x] Chasing hunters, each with a different weapon (speed + reach)
-- [x] Collision detection against weapon reach
-- [x] On-screen survival timer (score)
-- [x] Game-over screen with final score
-- [x] Restart and quit
+**Core gameplay**
+- Graphical 800x600 pygame window (400x300 pixel-art view scaled 2x)
+- Keyboard-controlled zombie (WASD or arrow keys)
+- Three hunter types - knife, shovel and pitchfork - with different speed and reach
+- Hunters chase the zombie and stop when inside weapon range
+- Collision detection against weapon reach; the killer weapon is shown on game over
+- Survival timer and score shown on screen
+- Game-over screen with final score and survival time
+- `R` restarts the run; `Esc` returns to menu or quits
 
-Planned extras, only after the list above is complete:
+**Interface and extras**
+- Pixel-art night street with buildings, windows, road, streetlights, a parked car and crates
+- Start menu with keyboard and mouse selection
+- Settings screen with Easy / Normal / Hard difficulty (scales hunter speed)
+- Difficulty ramp: extra hunters spawn over time, capped at six, with a mob counter in the HUD
+- Sprint with stamina meter (`Shift`): faster movement, stamina drain/recovery and exhaustion lock
+- HUD with timer, difficulty, mob count, score, player portrait, stamina bar and danger warning
+- Sprites drawn in code with pixel-art shapes; no external assets required
 
-- [x] Difficulty ramp - new hunters spawn over time
-- [x] Sprint with limited stamina
-- [ ] High-score file
-- [ ] Pause
+Optional extras not implemented: high-score file, pause, sound effects, two-player mode.
 
 ## Interface
 
@@ -59,7 +65,13 @@ for a crisp pixel-art look (`art.py` draws the street, sprites and effects).
 
 ## Screenshots
 
-Coming soon.
+![Gameplay](gameplay.png)
+
+![Menu](menu.png)
+
+![Settings](settings.png)
+
+![Game Over](gameover.png)
 
 ## How to Run
 
@@ -82,3 +94,4 @@ python main.py
 | 3 | 2026-12-10 | R restart and Esc menu/quit controls (9 Dec work caught up) |
 | 3 | 2026-12-11 | Difficulty ramp: extra hunters spawn over time, HUD shows mob size |
 | 3 | 2026-12-12 | Sprint added with stamina drain, recovery and HUD meter |
+| 3 | 2026-12-12 | README aligned with lab requirements; screenshots added |

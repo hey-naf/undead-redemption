@@ -30,7 +30,7 @@ The history should read like steady human development, not one giant final dump.
 | Wed 16 Dec | Art polish: more street props, sprite variation, better menu backdrop. | `Polish pixel-art scene and sprites` | (polish) |
 | Thu 17 Dec | Balance pass: tune hunter speeds, reaches and spawn rate across difficulties. | `Balance hunter speeds and spawn rates` | (tuning) |
 | Fri 18 Dec | Smoke tests for movement, collision and state transitions. | `Add smoke tests for core game logic` | (verification) |
-| Sat 19 Dec | Screenshots added to the repo, linked from the README, and final fixes. | `Add gameplay screenshots to README` | (docs) |
+| Sat 19 Dec | Screenshots added to the repo, linked from the README, and final fixes. **Screenshots landed 12 Dec.** | `Add gameplay screenshots to README` | (docs) |
 | Sun 20 Dec | Final verification, version 1.0 README, completed progress log. | `Mark version 1.0 complete` | all core + extras |
 
 **Buffer:** Mon 21 Dec is reserved for anything that slipped. No artificial commit
@@ -42,4 +42,5 @@ if nothing changed.
 - `cf8156d` actors kept inside the playfield; danger rings now match the hit distance
 - `11 Dec` difficulty ramp added: extra hunters spawn over time, capped at 6
 - `12 Dec` sprint added: Shift runs faster, stamina drains/recovers, HUD meter
+- `12 Dec` four screenshots added and README aligned with the lab handout
 - Remote `main` synced; working tree clean
