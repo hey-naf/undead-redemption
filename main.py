@@ -237,6 +237,24 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing, stamina
     draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters), stamina)
 
 
+def draw_pause(surface, ticks):
+    """Dark overlay shown while the run is paused."""
+    shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+    shade.fill((0, 0, 0, 155))
+    surface.blit(shade, (0, 0))
+
+    panel = pygame.Rect(70, 100, 260, 96)
+    pygame.draw.rect(surface, HUD_BG, panel)
+    pygame.draw.rect(surface, GOLD, panel, 2)
+
+    title = font(24).render("PAUSED", True, GOLD)
+    surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 116))
+    note = font(11).render("THE MOB IS WAITING", True, DIM)
+    surface.blit(note, (WIDTH // 2 - note.get_width() // 2, 148))
+    footer = font(11).render("P RESUME     ESC MENU", True, TEXT)
+    surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, 170))
+
+
 def draw_game_over(surface, score, survived, cause, ticks):
     """End-of-run screen with the final score and what caught the zombie."""
     draw_world(surface, ticks)
@@ -311,14 +329,15 @@ def draw_settings(surface, difficulty, ticks):
     controls = (
         "WASD / ARROWS   MOVE",
         "SHIFT           SPRINT",
+        "P               PAUSE",
         "R               RESTART",
         "ESC              MENU",
     )
     for row, line in enumerate(controls):
-        surface.blit(font(11).render(line, True, DIM), (80, 194 + row * 14))
+        surface.blit(font(11).render(line, True, DIM), (80, 190 + row * 13))
 
     back = font(14).render("BACK", True, TEXT)
-    back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 258))
+    back_rect = surface.blit(back, (WIDTH // 2 - back.get_width() // 2, 260))
     return [
         ("difficulty", value_rect.inflate(16, 8)),
         ("back", back_rect.inflate(30, 10)),
@@ -419,8 +438,16 @@ def main():
                         difficulty = DIFFICULTIES[(index + delta) % 3]
                     elif event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE):
                         state = "MENU"
-                elif state == "PLAYING" and event.key == pygame.K_ESCAPE:
-                    state = "MENU"
+                elif state == "PLAYING":
+                    if event.key == pygame.K_p:
+                        state = "PAUSED"
+                    elif event.key == pygame.K_ESCAPE:
+                        state = "MENU"
+                elif state == "PAUSED":
+                    if event.key == pygame.K_p:
+                        state = "PLAYING"
+                    elif event.key == pygame.K_ESCAPE:
+                        state = "MENU"
                 elif state == "GAME_OVER":
                     if event.key == pygame.K_r:
                         start_game()
@@ -477,8 +504,10 @@ def main():
             menu_rects = draw_menu(view, menu_index, ticks)
         elif state == "SETTINGS":
             settings_rects = draw_settings(view, difficulty, ticks)
-        elif state == "PLAYING":
+        elif state in ("PLAYING", "PAUSED"):
             draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing, stamina)
+            if state == "PAUSED":
+                draw_pause(view, ticks)
         else:
             draw_game_over(view, final_score, final_time, cause, ticks)
 
