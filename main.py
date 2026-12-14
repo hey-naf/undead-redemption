@@ -6,6 +6,7 @@ night-time street. Survive as long as you can.
 
 import random
 from dataclasses import dataclass
+from pathlib import Path
 
 import pygame
 
@@ -33,6 +34,8 @@ FIELD_BOTTOM = HEIGHT - 40
 
 DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
+
+HIGHSCORE_FILE = Path(__file__).with_name("highscore.txt")
 
 SPRINT_MULTIPLIER = 1.65
 STAMINA_MAX = 100.0
@@ -163,7 +166,23 @@ def format_time(seconds):
     return f"{whole // 60:02d}:{whole % 60:02d}"
 
 
-def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina):
+def load_high_score():
+    """Read the saved best score; a missing or bad file means zero."""
+    try:
+        return max(0, int(HIGHSCORE_FILE.read_text(encoding="utf-8").strip()))
+    except (OSError, ValueError):
+        return 0
+
+
+def save_high_score(score):
+    """Persist the best score next to main.py; ignore write failures."""
+    try:
+        HIGHSCORE_FILE.write_text(str(score), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina, best):
     """Top score strip plus player portrait and controls at the bottom."""
     pygame.draw.rect(surface, HUD_BG, (0, 0, WIDTH, 25))
     pygame.draw.rect(surface, HUD_LINE, (0, 25, WIDTH, 1))
@@ -189,7 +208,7 @@ def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina)
     pygame.draw.rect(surface, (66, 84, 72), (10, bottom + 18, 11, 4))
 
     surface.blit(font(12).render("ZOMBIE", True, GOLD), (29, bottom + 5))
-    surface.blit(font(10).render("STATUS: ALIVE", True, DIM), (29, bottom + 18))
+    surface.blit(font(10).render(f"BEST {best:04d}", True, DIM), (29, bottom + 18))
 
     surface.blit(font(9).render("STAMINA", True, DIM), (96, bottom + 3))
     bar_x, bar_y, bar_w, bar_h = 96, bottom + 14, 104, 6
@@ -213,7 +232,7 @@ def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina)
         surface.blit(warning, (WIDTH // 2 - warning.get_width() // 2, 34))
 
 
-def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing, stamina):
+def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing, stamina, best):
     draw_world(surface, ticks)
 
     for hunter in hunters:
@@ -234,7 +253,7 @@ def draw_game(surface, pos, hunters, elapsed, difficulty, ticks, facing, stamina
     danger = any(
         hunter.pos.distance_to(pos) <= hunter.reach + 18 for hunter in hunters
     )
-    draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters), stamina)
+    draw_hud(surface, elapsed, danger, difficulty, ticks, len(hunters), stamina, best)
 
 
 def draw_pause(surface, ticks):
@@ -255,7 +274,7 @@ def draw_pause(surface, ticks):
     surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, 170))
 
 
-def draw_game_over(surface, score, survived, cause, ticks):
+def draw_game_over(surface, score, survived, cause, ticks, best, new_best):
     """End-of-run screen with the final score and what caught the zombie."""
     draw_world(surface, ticks)
     shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -275,13 +294,18 @@ def draw_game_over(surface, score, survived, cause, ticks):
     surface.blit(score_text, (WIDTH // 2 - score_text.get_width() // 2, 138))
     time_text = font(12).render(f"SURVIVED {format_time(survived)}", True, TEXT)
     surface.blit(time_text, (WIDTH // 2 - time_text.get_width() // 2, 168))
+    if new_best:
+        best_text = font(10).render("NEW BEST!", True, GOLD)
+    else:
+        best_text = font(10).render(f"BEST {best:04d}", True, DIM)
+    surface.blit(best_text, (WIDTH // 2 - best_text.get_width() // 2, 181))
 
     footer = font(11).render("R RESTART     ESC MENU", True, DIM)
     surface.blit(footer, (WIDTH // 2 - footer.get_width() // 2, 196))
     return []
 
 
-def draw_menu(surface, selected, ticks):
+def draw_menu(surface, selected, ticks, best):
     """Title screen. Returns clickable (option index, rect) pairs."""
     draw_world(surface, ticks)
     shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -292,6 +316,8 @@ def draw_menu(surface, selected, ticks):
     surface.blit(title, (WIDTH // 2 - title.get_width() // 2, 54))
     subtitle = font(11).render("THE MOB IS COMING. KEEP RUNNING.", True, DIM)
     surface.blit(subtitle, (WIDTH // 2 - subtitle.get_width() // 2, 88))
+    best_text = font(11).render(f"BEST {best:04d}", True, GOLD)
+    surface.blit(best_text, (WIDTH // 2 - best_text.get_width() // 2, 108))
 
     labels = ("START GAME", "SETTINGS", "QUIT")
     rects = []
@@ -363,6 +389,8 @@ def main():
     final_score = 0
     final_time = 0.0
     cause = ""
+    high_score = load_high_score()
+    new_best = False
     ticks = 0
     facing = 1
     menu_rects = []
@@ -489,6 +517,10 @@ def main():
                 final_score = int(elapsed * 10)
                 final_time = elapsed
                 cause = hit.weapon
+                new_best = final_score > high_score
+                if new_best:
+                    high_score = final_score
+                    save_high_score(high_score)
                 state = "GAME_OVER"
 
             spawn_timer += dt
@@ -501,15 +533,17 @@ def main():
                 spawn_timer = 0.0
 
         if state == "MENU":
-            menu_rects = draw_menu(view, menu_index, ticks)
+            menu_rects = draw_menu(view, menu_index, ticks, high_score)
         elif state == "SETTINGS":
             settings_rects = draw_settings(view, difficulty, ticks)
         elif state in ("PLAYING", "PAUSED"):
-            draw_game(view, pos, hunters, elapsed, difficulty, ticks, facing, stamina)
+            draw_game(
+                view, pos, hunters, elapsed, difficulty, ticks, facing, stamina, high_score
+            )
             if state == "PAUSED":
                 draw_pause(view, ticks)
         else:
-            draw_game_over(view, final_score, final_time, cause, ticks)
+            draw_game_over(view, final_score, final_time, cause, ticks, high_score, new_best)
 
         pygame.transform.scale(view, screen.get_size(), screen)
         pygame.display.flip()

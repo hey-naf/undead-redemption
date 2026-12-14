@@ -49,9 +49,10 @@ All features below are implemented in the current version.
 - Sprint with stamina meter (`Shift`): faster movement, stamina drain/recovery and exhaustion lock
 - HUD with timer, difficulty, mob count, score, player portrait, stamina bar and danger warning
 - Pause: `P` freezes the run and shows an overlay; `P` resumes, `Esc` returns to menu
+- High-score file: best score saved to `highscore.txt` and shown on menu, HUD and game over
 - Sprites drawn in code with pixel-art shapes; no external assets required
 
-Optional extras not implemented: high-score file, sound effects, two-player mode.
+Optional extras not implemented: sound effects, two-player mode.
 
 ## Interface
 
@@ -100,3 +101,4 @@ python main.py
 | 3 | 2026-12-12 | Sprint added with stamina drain, recovery and HUD meter |
 | 3 | 2026-12-12 | README aligned with lab requirements; screenshots added |
 | 3 | 2026-12-14 | Pause overlay added (13 Dec work caught up) |
+| 3 | 2026-12-14 | High score saved to file and shown on menu, HUD and game over |
