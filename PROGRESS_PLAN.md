@@ -27,7 +27,7 @@ The history should read like steady human development, not one giant final dump.
 | Sun 13 Dec | Pause: P toggles a pause overlay with resume and quit. **Landed 14 Dec.** | `Add pause screen` | Pause |
 | Mon 14 Dec | High-score file: persist the best score and show it on the menu and HUD. **Landed 14 Dec.** | `Persist high score and show best score` | High-score file |
 | Tue 15 Dec | Game feel: hit flash, brief screen shake and a particle burst when caught. **Landed 15 Dec.** | `Add hit feedback effects` | (polish) |
-| Wed 16 Dec | Art polish: more street props, sprite variation, better menu backdrop. | `Polish pixel-art scene and sprites` | (polish) |
+| Wed 16 Dec | Art polish: moon, stars, rooftop details, puddle, barrel, cone, headlight glow, stronger lamps. **Landed 16 Dec.** | `Polish pixel-art scene and sprites` | (polish) |
 | Thu 17 Dec | Balance pass: tune hunter speeds, reaches and spawn rate across difficulties. | `Balance hunter speeds and spawn rates` | (tuning) |
 | Fri 18 Dec | Smoke tests for movement, collision and state transitions. | `Add smoke tests for core game logic` | (verification) |
 | Sat 19 Dec | Screenshots added to the repo, linked from the README, and final fixes. **Screenshots landed 12 Dec.** | `Add gameplay screenshots to README` | (docs) |
@@ -46,4 +46,5 @@ if nothing changed.
 - `14 Dec` pause added: P freezes/resumes, Esc returns to menu
 - `14 Dec` high score saved to `highscore.txt` and shown on menu, HUD and game over
 - `15 Dec` hit feedback: red flash, screen shake and particles before the game-over panel
+- `16 Dec` art polish: moon, stars, rooftop details, puddle, barrel, cone, headlight glow, stronger lamps
 - Remote `main` synced; working tree clean

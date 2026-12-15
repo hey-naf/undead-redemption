@@ -26,6 +26,11 @@ CRATE_DARK = (74, 50, 30)
 METAL = (186, 190, 186)
 GLASS = (66, 92, 96)
 LAMP = (224, 190, 104)
+MOON = (232, 234, 210)
+STAR = (200, 200, 180)
+CONE = (198, 112, 48)
+BARREL = (96, 104, 96)
+PUDDLE = (78, 86, 90)
 
 ACTORS = {
     "zombie": {
@@ -59,9 +64,39 @@ def _rect(surface, color, x, y, w, h):
     pygame.draw.rect(surface, color, (int(x), int(y), int(w), int(h)))
 
 
+def _stars(seed=(100, 200, 300)):
+    """Fixed pseudo-random star positions in the sky."""
+    coords = []
+    for base in seed:
+        for i in range(18):
+            x = (base + i * 53) % VIEW_W
+            y = (base + i * 31) % 68
+            coords.append((x, y))
+    return coords
+
+
+_STARS = _stars()
+
+
 def draw_world(surface, ticks=0):
     """Draw the night street: buildings, road, sidewalk and foreground."""
     surface.fill(BLACK)
+
+    # Moon and stars.
+    pygame.draw.circle(surface, MOON, (346, 34), 14)
+    pygame.draw.circle(surface, BLACK, (340, 30), 11)
+    for x, y in _STARS:
+        if (x + y + ticks) % 11 < 9:
+            _rect(surface, STAR, x, y, 1, 1)
+
+    # Rooftop details: fire escapes and small chimneys.
+    for i in range(0, VIEW_W, 80):
+        _rect(surface, (28, 30, 30), i, 80, 40, 3)
+        for x in range(i, i + 38, 6):
+            _rect(surface, (28, 30, 30), x, 74, 1, 9)
+    for i in range(0, VIEW_W, 120):
+        _rect(surface, (38, 40, 40), i + 20, 0, 4, 10)
+        _rect(surface, (30, 32, 32), i + 26, 0, 3, 7)
 
     for i in range(0, VIEW_W, 40):
         block = i // 40
@@ -89,6 +124,10 @@ def draw_world(surface, ticks=0):
         _rect(surface, ROAD_PATCH, *patch)
     for x in range(6, VIEW_W, 34):
         _rect(surface, LANE, x, 158, 18, 2)
+
+    draw_puddle(surface, 160, 170)
+    draw_barrel(surface, 84, 168)
+    draw_cone(surface, 250, 216)
 
     _rect(surface, SIDEWALK, 0, 210, VIEW_W, 18)
     for x in range(0, VIEW_W, 20):
@@ -122,13 +161,40 @@ def draw_car(surface, x, y):
     _rect(surface, LAMP, x + 1, y + 2, 3, 3)
     _rect(surface, (180, 60, 48), x + 29, y + 15, 3, 3)
 
+    # Headlight glow cone.
+    glow = pygame.Surface((42, 28), pygame.SRCALPHA)
+    pts = [(0, 3), (36, -6), (36, 14)]
+    pygame.draw.polygon(glow, (*LAMP, 18), pts)
+    surface.blit(glow, (x - 36, y + 2))
+
 
 def draw_lamp(surface, x, y):
     glow = pygame.Surface((40, 40), pygame.SRCALPHA)
-    pygame.draw.circle(glow, (*LAMP, 20), (20, 20), 20)
+    pygame.draw.circle(glow, (*LAMP, 22), (20, 20), 20)
+    pygame.draw.circle(glow, (*LAMP, 8), (20, 20), 28)
     surface.blit(glow, (x - 16, y - 16))
     _rect(surface, OUTLINE, x, y - 16, 2, 18)
     _rect(surface, LAMP, x - 3, y - 18, 8, 4)
+
+
+def draw_puddle(surface, x, y):
+    ellipse = pygame.Surface((34, 14), pygame.SRCALPHA)
+    pygame.draw.ellipse(ellipse, (*PUDDLE, 130), (0, 0, 34, 14))
+    surface.blit(ellipse, (x, y))
+
+
+def draw_barrel(surface, x, y):
+    _rect(surface, OUTLINE, x - 1, y - 1, 14, 20)
+    _rect(surface, BARREL, x, y, 12, 18)
+    _rect(surface, (78, 86, 78), x, y + 4, 12, 1)
+    _rect(surface, (78, 86, 78), x, y + 12, 12, 1)
+
+
+def draw_cone(surface, x, y):
+    _rect(surface, OUTLINE, x, y + 10, 8, 4)
+    _rect(surface, CONE, x + 1, y + 6, 6, 4)
+    _rect(surface, CONE, x + 2, y + 2, 4, 4)
+    _rect(surface, (248, 232, 92), x + 2, y + 3, 4, 1)
 
 
 def draw_reach(surface, x, y, reach, color):
@@ -142,14 +208,17 @@ def draw_actor(surface, x, y, kind, facing=1, step=0):
     colors = ACTORS[kind]
     x, y = int(x), int(y)
 
-    pygame.draw.ellipse(surface, (16, 18, 18), (x - 8, y + 8, 16, 4))
+    # Shadow.
+    pygame.draw.ellipse(surface, (16, 18, 18), (x - 8, y + 9, 16, 4))
 
     lift = 1 if step % 8 < 4 else 0
+    # Pants with outline.
     _rect(surface, OUTLINE, x - 5, y + 3 + lift, 4, 6 - lift)
     _rect(surface, OUTLINE, x + 1, y + 4 - lift, 4, 5 + lift)
     _rect(surface, colors["pants"], x - 4, y + 4 + lift, 2, 4)
     _rect(surface, colors["pants"], x + 2, y + 5 - lift, 2, 4)
 
+    # Torso.
     _rect(surface, OUTLINE, x - 5, y - 4, 10, 8)
     _rect(surface, colors["cloth"], x - 4, y - 3, 8, 6)
     if kind == "zombie":
@@ -157,6 +226,7 @@ def draw_actor(surface, x, y, kind, facing=1, step=0):
     _rect(surface, colors["skin"], x - 6, y - 2, 2, 5)
     _rect(surface, colors["skin"], x + 4, y - 2, 2, 5)
 
+    # Head.
     _rect(surface, OUTLINE, x - 4, y - 11, 8, 7)
     _rect(surface, colors["skin"], x - 3, y - 10, 6, 5)
     _rect(surface, colors["hair"], x - 3, y - 10, 6, 2)
@@ -166,6 +236,7 @@ def draw_actor(surface, x, y, kind, facing=1, step=0):
     if kind == "zombie":
         _rect(surface, (150, 52, 56), x - 1, y - 5, 2, 1)
 
+    # Weapon.
     if kind == "knife":
         ax = x + (6 if facing > 0 else -6)
         pygame.draw.line(surface, METAL, (ax, y - 1), (ax + facing * 7, y - 4), 2)

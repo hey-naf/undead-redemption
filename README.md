@@ -42,7 +42,7 @@ All features below are implemented in the current version.
 - `R` restarts the run; `Esc` returns to menu or quits
 
 **Interface and extras**
-- Pixel-art night street with buildings, windows, road, streetlights, a parked car and crates
+- Pixel-art night street with buildings, windows, moon, stars, road, streetlights, a parked car, crates, a puddle, an oil barrel and a traffic cone
 - Start menu with keyboard and mouse selection
 - Settings screen with Easy / Normal / Hard difficulty (scales hunter speed)
 - Difficulty ramp: extra hunters spawn over time, capped at six, with a mob counter in the HUD
@@ -65,7 +65,7 @@ for a crisp pixel-art look (`art.py` draws the street, sprites and effects).
 - **HUD:** survival timer, difficulty, mob count and score at the top, player
   portrait, stamina bar and controls at the bottom, and a warning when a hunter
   is close enough to strike.
-- **Street:** night-time buildings, road, streetlights, a parked car and crates.
+- **Street:** night-time buildings, road, streetlights, a parked car, crates, a puddle, an oil barrel and a traffic cone.
 
 ## Screenshots
 
@@ -106,3 +106,4 @@ python main.py
 | 3 | 2026-12-14 | Pause overlay added (13 Dec work caught up) |
 | 3 | 2026-12-14 | High score saved to file and shown on menu, HUD and game over |
 | 3 | 2026-12-15 | Hit feedback added: flash, screen shake and particle burst |
+| 3 | 2026-12-16 | Art polish: moon, stars, puddle, barrel, cone, headlight glow, stronger lamps |
