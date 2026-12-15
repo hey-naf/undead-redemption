@@ -26,7 +26,7 @@ The history should read like steady human development, not one giant final dump.
 | Sat 12 Dec | Sprint: hold Shift to run faster, stamina drains and recovers, HUD meter added. **Landed 12 Dec.** | `Add sprint with stamina meter` | Sprint with limited stamina |
 | Sun 13 Dec | Pause: P toggles a pause overlay with resume and quit. **Landed 14 Dec.** | `Add pause screen` | Pause |
 | Mon 14 Dec | High-score file: persist the best score and show it on the menu and HUD. **Landed 14 Dec.** | `Persist high score and show best score` | High-score file |
-| Tue 15 Dec | Game feel: hit flash, brief screen shake and a particle burst when caught. | `Add hit feedback effects` | (polish) |
+| Tue 15 Dec | Game feel: hit flash, brief screen shake and a particle burst when caught. **Landed 15 Dec.** | `Add hit feedback effects` | (polish) |
 | Wed 16 Dec | Art polish: more street props, sprite variation, better menu backdrop. | `Polish pixel-art scene and sprites` | (polish) |
 | Thu 17 Dec | Balance pass: tune hunter speeds, reaches and spawn rate across difficulties. | `Balance hunter speeds and spawn rates` | (tuning) |
 | Fri 18 Dec | Smoke tests for movement, collision and state transitions. | `Add smoke tests for core game logic` | (verification) |
@@ -45,4 +45,5 @@ if nothing changed.
 - `12 Dec` four screenshots added and README aligned with the lab handout
 - `14 Dec` pause added: P freezes/resumes, Esc returns to menu
 - `14 Dec` high score saved to `highscore.txt` and shown on menu, HUD and game over
+- `15 Dec` hit feedback: red flash, screen shake and particles before the game-over panel
 - Remote `main` synced; working tree clean

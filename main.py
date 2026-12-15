@@ -4,6 +4,7 @@ You are the zombie. Hunters with different weapons chase you through a
 night-time street. Survive as long as you can.
 """
 
+import math
 import random
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +37,7 @@ DIFFICULTIES = ("EASY", "NORMAL", "HARD")
 SPEED_SCALE = {"EASY": 0.8, "NORMAL": 1.0, "HARD": 1.25}
 
 HIGHSCORE_FILE = Path(__file__).with_name("highscore.txt")
+HIT_DURATION = 0.35  # seconds of flash, shake and particles before game-over panel
 
 SPRINT_MULTIPLIER = 1.65
 STAMINA_MAX = 100.0
@@ -76,6 +78,13 @@ class Hunter:
     reach: float  # weapon reach in pixels
     weapon: str
     color: tuple[int, int, int]
+
+
+@dataclass
+class Particle:
+    pos: pygame.Vector2
+    vel: pygame.Vector2
+    life: float
 
 
 def make_hunter(weapon, position, difficulty="NORMAL"):
@@ -180,6 +189,42 @@ def save_high_score(score):
         HIGHSCORE_FILE.write_text(str(score), encoding="utf-8")
     except OSError:
         pass
+
+
+def make_burst(pos):
+    """Create a short burst of blood-coloured particles at the hit point."""
+    particles = []
+    for _ in range(12):
+        angle = random.uniform(0, math.tau)
+        speed = random.uniform(35, 95)
+        direction = pygame.Vector2(math.cos(angle), math.sin(angle))
+        particles.append(
+            Particle(pos.copy(), direction * speed, random.uniform(0.18, 0.36))
+        )
+    return particles
+
+
+def update_particles(particles, dt):
+    """Move and age the hit particles."""
+    for particle in particles:
+        particle.pos += particle.vel * dt
+        particle.life -= dt
+
+
+def draw_hit_effects(surface, particles, hit_age):
+    """Red impact flash plus the remaining particle burst."""
+    alpha = int(150 * max(0.0, 1.0 - hit_age / HIT_DURATION))
+    if alpha > 0:
+        flash = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        flash.fill((220, 42, 42, alpha))
+        surface.blit(flash, (0, 0))
+    for particle in particles:
+        if particle.life > 0:
+            pygame.draw.rect(
+                surface,
+                (190, 48, 48),
+                (round(particle.pos.x), round(particle.pos.y), 3, 3),
+            )
 
 
 def draw_hud(surface, elapsed, danger, difficulty, ticks, hunter_count, stamina, best):
@@ -391,6 +436,9 @@ def main():
     cause = ""
     high_score = load_high_score()
     new_best = False
+    hit_age = 0.0
+    hit_pos = pygame.Vector2()
+    particles = []
     ticks = 0
     facing = 1
     menu_rects = []
@@ -398,13 +446,17 @@ def main():
     running = True
 
     def start_game():
-        nonlocal pos, hunters, elapsed, spawn_timer, stamina, sprint_locked, facing, state
+        nonlocal pos, hunters, elapsed, spawn_timer, stamina, sprint_locked
+        nonlocal hit_age, hit_pos, particles, facing, state
         pos = pygame.Vector2(WIDTH / 2, HEIGHT / 2)
         hunters = create_hunters(difficulty)
         elapsed = 0.0
         spawn_timer = 0.0
         stamina = STAMINA_MAX
         sprint_locked = False
+        hit_age = 0.0
+        hit_pos = pygame.Vector2()
+        particles = []
         facing = 1
         state = "PLAYING"
 
@@ -521,6 +573,9 @@ def main():
                 if new_best:
                     high_score = final_score
                     save_high_score(high_score)
+                hit_age = 0.0
+                hit_pos = pos.copy()
+                particles = make_burst(pos)
                 state = "GAME_OVER"
 
             spawn_timer += dt
@@ -532,6 +587,10 @@ def main():
                 spawn_hunter(hunters, pos, difficulty)
                 spawn_timer = 0.0
 
+        elif state == "GAME_OVER":
+            hit_age += dt
+            update_particles(particles, dt)
+
         if state == "MENU":
             menu_rects = draw_menu(view, menu_index, ticks, high_score)
         elif state == "SETTINGS":
@@ -542,10 +601,27 @@ def main():
             )
             if state == "PAUSED":
                 draw_pause(view, ticks)
+        elif state == "GAME_OVER" and hit_age < HIT_DURATION:
+            draw_game(
+                view, pos, hunters, elapsed, difficulty, ticks, facing, stamina, high_score
+            )
+            draw_hit_effects(view, particles, hit_age)
         else:
             draw_game_over(view, final_score, final_time, cause, ticks, high_score, new_best)
 
-        pygame.transform.scale(view, screen.get_size(), screen)
+        scaled = pygame.transform.scale(view, screen.get_size())
+        if state == "GAME_OVER" and hit_age < HIT_DURATION:
+            shake = 3 * SCALE
+            screen.fill((0, 0, 0))
+            screen.blit(
+                scaled,
+                (
+                    random.randint(-shake, shake),
+                    random.randint(-shake, shake),
+                ),
+            )
+        else:
+            screen.blit(scaled, (0, 0))
         pygame.display.flip()
 
     pygame.quit()

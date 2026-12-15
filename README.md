@@ -50,6 +50,7 @@ All features below are implemented in the current version.
 - HUD with timer, difficulty, mob count, score, player portrait, stamina bar and danger warning
 - Pause: `P` freezes the run and shows an overlay; `P` resumes, `Esc` returns to menu
 - High-score file: best score saved to `highscore.txt` and shown on menu, HUD and game over
+- Hit feedback: red flash, brief screen shake and blood particles when a hunter catches you
 - Sprites drawn in code with pixel-art shapes; no external assets required
 
 Optional extras not implemented: sound effects, two-player mode.
@@ -69,6 +70,8 @@ for a crisp pixel-art look (`art.py` draws the street, sprites and effects).
 ## Screenshots
 
 ![Gameplay](gameplay.png)
+
+![Hit](hit.png)
 
 ![Menu](menu.png)
 
@@ -102,3 +105,4 @@ python main.py
 | 3 | 2026-12-12 | README aligned with lab requirements; screenshots added |
 | 3 | 2026-12-14 | Pause overlay added (13 Dec work caught up) |
 | 3 | 2026-12-14 | High score saved to file and shown on menu, HUD and game over |
+| 3 | 2026-12-15 | Hit feedback added: flash, screen shake and particle burst |
